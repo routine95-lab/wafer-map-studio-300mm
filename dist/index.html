@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>300mm Wafer Map Studio</title>
+  <meta name="description" content="300mm 웨이퍼 샷, 칩, TSV, bump, pad 및 불량 좌표 시각화">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">◉</span><div><strong>Wafer Map Studio</strong><small>300 mm · notch ↓</small></div></div>
+      <div class="top-actions"><span class="save-state" id="saveState">브라우저에 자동 저장</span><button class="ghost" id="exportBtn">JSON 내보내기</button><button class="ghost" id="importBtn">JSON 가져오기</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+    </header>
+
+    <aside class="sidebar">
+      <div class="section-head"><div><span class="eyebrow">SETUP</span><h2>웨이퍼 구성</h2></div><span class="pill">Ø 300 mm</span></div>
+      <div class="section">
+        <div class="section-title">Shot & Chip</div>
+        <div class="field-grid"><label>Shot 가로 <span>mm</span><input id="shotW" type="number" min="1" max="300" step="0.1"></label><label>Shot 세로 <span>mm</span><input id="shotH" type="number" min="1" max="300" step="0.1"></label></div>
+        <div class="field-grid"><label>Shot 내 칩 열 <span>개</span><input id="chipCols" type="number" min="1" max="20" step="1"></label><label>Shot 내 칩 행 <span>개</span><input id="chipRows" type="number" min="1" max="20" step="1"></label></div>
+        <div class="field-grid"><label>Good chip 목표 <span>개</span><input id="goodCount" type="number" min="0" max="100000" step="1"></label><label>Edge exclusion <span>mm</span><input id="edge" type="number" min="0" max="50" step="0.1"></label></div>
+        <p class="hint">샷은 중앙 정렬됩니다. 웨이퍼 안쪽에 완전히 들어오는 칩 중 중심에 가까운 순서로 good chip을 지정합니다.</p>
+      </div>
+      <div class="section stats"><div><span>Good chip</span><strong id="goodStat">—</strong></div><div><span>배치 가능</span><strong id="capacityStat">—</strong></div><div><span>Shot</span><strong id="shotStat">—</strong></div><p id="capacityNote" class="notice" hidden></p></div>
+
+      <div class="section-head compact"><div><span class="eyebrow">ANNOTATE</span><h2>Chip 내 구조물</h2></div></div>
+      <div class="section">
+        <div class="field-grid"><label>종류<select id="featureType"><option value="tsv">TSV</option><option value="bump">Bump</option><option value="pad">Pad</option></select></label><label>이름<input id="featureName" placeholder="예: TSV-01" maxlength="40"></label></div>
+        <div class="field-grid"><label>X <span>mm</span><input id="featureX" type="number" step="0.001" value="0"></label><label>Y <span>mm</span><input id="featureY" type="number" step="0.001" value="0"></label></div>
+        <button class="primary full" id="addFeature">구조물 추가</button><p class="hint">칩 중심 기준 좌표입니다. 모든 good chip에 같은 위치로 표시됩니다.</p>
+        <div id="featureList" class="item-list"></div>
+      </div>
+
+      <div class="section-head compact"><div><span class="eyebrow">INSPECT</span><h2>좌표 마커</h2></div></div>
+      <div class="section">
+        <div class="field-grid"><label>Wafer X <span>mm</span><input id="defectX" type="number" min="-150" max="150" step="0.001" value="0"></label><label>Wafer Y <span>mm</span><input id="defectY" type="number" min="-150" max="150" step="0.001" value="0"></label></div>
+        <div class="field-grid"><label>면<select id="defectSide"><option value="FS">F/S</option><option value="BS">B/S</option></select></label><label>표시 내용<input id="defectLabel" placeholder="예: 불량, scratch" maxlength="60"></label></div>
+        <button class="primary full" id="addDefect">좌표 표시</button><p class="hint">웨이퍼 중심 기준 좌표입니다. 목록을 누르면 해당 위치로 확대됩니다.</p>
+        <div id="defectList" class="item-list"></div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <div class="work-head"><div><span class="eyebrow">INTERACTIVE MAP</span><h1>Wafer overview</h1><p>드래그 이동 · 스크롤 확대 · 칩 클릭으로 상세 보기</p></div><div class="segmented" role="group" aria-label="웨이퍼 면 선택"><button id="fsBtn" class="active">F/S</button><button id="bsBtn">B/S</button></div></div>
+      <div class="canvas-wrap" id="canvasWrap"><canvas id="waferCanvas" aria-label="300mm 웨이퍼 지도"></canvas><div class="canvas-label"><span class="live-dot"></span><span id="mapStatus">F/S · 패턴 0°</span></div><div class="canvas-controls"><button id="zoomIn" title="확대" aria-label="확대">＋</button><button id="zoomOut" title="축소" aria-label="축소">－</button><button id="fitBtn" title="전체 보기" aria-label="전체 보기">⌖</button></div><div class="notch-label">NOTCH ↓ <span>항상 아래 고정</span></div></div>
+      <div class="view-bar"><div><label for="rotation">패턴 회전 <strong id="rotationValue">0°</strong></label><input id="rotation" type="range" min="-180" max="180" step="1" value="0"></div><button class="ghost" id="resetView">뷰 초기화</button><span>웨이퍼 외곽과 노치는 고정됩니다.</span></div>
+    </main>
+
+    <aside class="detail"><div class="section-head"><div><span class="eyebrow">CHIP INSPECTOR</span><h2>Chip detail</h2></div><span id="selectedChipId" class="pill subtle">미선택</span></div><div class="detail-card"><canvas id="chipCanvas" aria-label="선택한 칩 확대 보기"></canvas><div class="detail-empty" id="detailEmpty">웨이퍼에서 칩을 선택하세요</div></div><div id="chipMeta" class="chip-meta"><div><span>Chip size</span><strong id="chipSize">—</strong></div><div><span>Shot / Chip</span><strong id="chipIndex">—</strong></div><div><span>중심 좌표</span><strong id="chipCenter">—</strong></div></div><div class="legend"><div><i class="tsv"></i> TSV</div><div><i class="bump"></i> Bump</div><div><i class="pad"></i> Pad</div><div><i class="defect"></i> 좌표 마커</div></div><div class="detail-tip">칩 상세는 선택한 칩을 확대 표시합니다. F/S와 B/S 전환 시 좌우가 반전됩니다.</div></aside>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
